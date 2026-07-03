@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>
+  {% if mode == 'add' %}Add Farmer
+  {% elif mode == 'edit' %}Edit — {{ farmer.name }}
+  {% else %}{{ farmer.name }}
+  {% endif %} — FRUIT Card System
+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar-fruit">
+  <a class="navbar-brand-fruit" href="{{ url_for('index') }}">
+    <div class="brand-icon">🌾</div>
+    <div>
+      <div class="brand-title">FRUIT CARD SYSTEM</div>
+      <div class="brand-sub">Arun Xerox &amp; Gram One</div>
+    </div>
+  </a>
+  <div class="nav-actions">
+    <a href="{{ url_for('index') }}" class="btn-fruit-outline">← Dashboard</a>
+    {% if farmer %}
+    <a href="{{ url_for('print_card', farmer_id=farmer.id) }}"
+       class="btn-fruit-outline" target="_blank">🖨 Print</a>
+    <a href="{{ url_for('download_pdf', farmer_id=farmer.id) }}"
+       class="btn-fruit-primary">📄 PDF</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+<div class="flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash-msg flash-{{ category }}">
+        {% if category == 'success' %}✅{% elif category == 'danger' %}❌
+        {% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+        {{ msg }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+<div class="card-page-grid">
+
+  <!-- LEFT: FORM -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2>
+        {% if mode == 'add' %}➕ Add New Farmer
+        {% elif mode == 'edit' %}✏️ Edit Farmer
+        {% else %}👁 Farmer Details
+        {% endif %}
+      </h2>
+      <p>
+        {% if mode == 'add' %}Fill in the details to create a new farmer identity card.
+        {% elif mode == 'edit' %}Update the farmer record below.
+        {% else %}View full farmer record.
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="form-card-body">
+      {% if mode in ['add', 'edit'] %}
+      <form id="farmer-form" method="POST" enctype="multipart/form-data"
+            action="{% if mode == 'add' %}{{ url_for('add_farmer') }}{% else %}{{ url_for('edit_farmer', farmer_id=farmer.id) }}{% endif %}">
+
+        <div class="form-group">
+          <label class="form-label" for="fruit_id">FRUIT ID *</label>
+          <input class="form-control-fruit" type="text" id="fruit_id" name="fruit_id"
+                 placeholder="e.g. FRU-2024-001"
+                 value="{{ farmer.fruit_id if farmer else '' }}" required/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="aadhaar">Aadhaar Number (12 digits)</label>
+          <input class="form-control-fruit" type="text" id="aadhaar" name="aadhaar"
+                 placeholder="12-digit Aadhaar number"
+                 maxlength="12"
+                 value="{{ farmer.aadhaar if farmer else '' }}"/>
+          <div class="invalid-feedback" id="aadhaar-feedback" style="display:none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="survey_number">Survey Number</label>
+          <input class="form-control-fruit" type="text" id="survey_number" name="survey_number"
+                 placeholder="e.g. SY-42/B"
+                 value="{{ farmer.survey_number if farmer else '' }}"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="name">Farmer Name *</label>
+          <input class="form-control-fruit" type="text" id="name" name="name"
+                 placeholder="Full name"
+                 value="{{ farmer.name if farmer else '' }}" required/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="contact">Contact Number *</label>
+          <input class="form-control-fruit" type="text" id="contact" name="contact"
+                 placeholder="10-digit mobile number"
+                 maxlength="10"
+                 value="{{ farmer.contact if farmer else '' }}" required/>
+          <div class="invalid-feedback" id="contact-feedback" style="display:none;"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="caste">Caste</label>
+            <input class="form-control-fruit" type="text" id="caste" name="caste"
+                   placeholder="Caste category"
+                   value="{{ farmer.caste if farmer else '' }}"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="village">Village</label>
+            <input class="form-control-fruit" type="text" id="village" name="village"
+                   placeholder="Village name"
+                   value="{{ farmer.village if farmer else '' }}"/>
+          </div>
+        </div>
+
+        <!-- Photo upload -->
+        <div class="form-group">
+          <label class="form-label">Farmer Photo</label>
+          <label class="photo-upload-zone">
+            <input type="file" id="photo-input" name="photo"
+                   accept=".jpg,.jpeg,.png,.gif,.webp"/>
+            {% if farmer and farmer.photo %}
+              <img id="upload-preview" class="upload-preview"
+                   src="{{ url_for('static', filename='uploads/' ~ farmer.photo) }}"
+                   style="display:block;" alt="Current photo"/>
+              <div class="zone-text" style="margin-top:8px;font-size:.85rem;color:var(--text-light);">
+                Click to change photo
+              </div>
+            {% else %}
+              <div style="font-size:2rem;margin-bottom:6px;">📷</div>
+              <div class="zone-text" style="font-weight:600;color:var(--green-dark);">
+                Click or drag to upload photo
+              </div>
+              <div style="font-size:.78rem;color:var(--text-light);margin-top:4px;">
+                JPG, PNG, WEBP — max 10 MB
+              </div>
+              <img id="upload-preview" class="upload-preview" alt="Preview"/>
+            {% endif %}
+          </label>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="form-actions">
+          {% if mode == 'add' %}
+          <button type="submit" class="btn-action btn-save">💾 Save Farmer</button>
+          <a href="{{ url_for('index') }}" class="btn-action btn-cancel">✕ Cancel</a>
+
+          {% elif mode == 'edit' %}
+          <button type="submit" class="btn-action btn-update">✏️ Update</button>
+          <a href="{{ url_for('print_card', farmer_id=farmer.id) }}"
+             class="btn-action btn-printc" target="_blank">🖨 Print</a>
+          <a href="{{ url_for('download_pdf', farmer_id=farmer.id) }}"
+             class="btn-action btn-pdfc">📄 PDF</a>
+          <form class="delete-form" method="POST"
+                action="{{ url_for('delete_farmer', farmer_id=farmer.id) }}"
+                style="display:inline;">
+            <button type="submit" class="btn-action btn-delete2">🗑 Delete</button>
+          </form>
+          <a href="{{ url_for('index') }}" class="btn-action btn-cancel">← Back</a>
+          {% endif %}
+        </div>
+
+      </form>
+
+      {% else %}
+      <!-- VIEW MODE -->
+      <div style="display:grid;gap:18px;">
+
+        {% if farmer.photo %}
+        <div style="text-align:center;margin-bottom:4px;">
+          <img src="{{ url_for('static', filename='uploads/' ~ farmer.photo) }}"
+               alt="{{ farmer.name }}"
+               style="width:110px;height:130px;object-fit:cover;
+                      border-radius:10px;border:3px solid var(--green-light);
+                      box-shadow:var(--shadow-sm);"/>
+        </div>
+        {% endif %}
+
+        {% set fields = [
+          ('FRUIT ID',       farmer.fruit_id),
+          ('Aadhaar Number', farmer.aadhaar or '—'),
+          ('Survey Number',  farmer.survey_number or '—'),
+          ('Name',           farmer.name),
+          ('Contact',        farmer.contact),
+          ('Caste',          farmer.caste or '—'),
+          ('Village',        farmer.village or '—'),
+          ('Added On',       farmer.created_at.strftime('%d %B %Y')),
+        ] %}
+
+        {% for label, value in fields %}
+        <div style="padding:12px 16px;background:var(--green-pale);
+                    border-radius:8px;border-left:3px solid var(--green-light);">
+          <div style="font-size:.75rem;font-weight:700;color:var(--green-dark);
+                      text-transform:uppercase;letter-spacing:.5px;">{{ label }}</div>
+          <div style="font-size:1rem;font-weight:600;color:var(--text-dark);
+                      margin-top:3px;">{{ value }}</div>
+        </div>
+        {% endfor %}
+
+        <div class="form-actions" style="margin-top:8px;">
+          <a href="{{ url_for('edit_farmer', farmer_id=farmer.id) }}"
+             class="btn-action btn-update">✏️ Edit</a>
+          <a href="{{ url_for('print_card', farmer_id=farmer.id) }}"
+             class="btn-action btn-printc" target="_blank">🖨 Print Card</a>
+          <a href="{{ url_for('download_pdf', farmer_id=farmer.id) }}"
+             class="btn-action btn-pdfc">📄 Download PDF</a>
+          <form class="delete-form" method="POST"
+                action="{{ url_for('delete_farmer', farmer_id=farmer.id) }}"
+                style="display:inline;">
+            <button type="submit" class="btn-action btn-delete2">🗑 Delete</button>
+          </form>
+          <a href="{{ url_for('index') }}" class="btn-action btn-cancel">← Back</a>
+        </div>
+      </div>
+      {% endif %}
+    </div><!-- /form-card-body -->
+  </div><!-- /form-card -->
+
+  <!-- RIGHT: CARD PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-label">🖼 Live Card Preview</div>
+
+    {% if farmer %}
+    <!-- FRONT -->
+    <div class="card-preview-wrap">
+      <img id="front-preview-img"
+           class="card-preview-img"
+           src="{{ url_for('card_image', farmer_id=farmer.id, side='front') }}"
+           data-farmer-id="{{ farmer.id }}"
+           alt="Front card"/>
+      <div class="preview-side-label">◀ Front Side ▶</div>
+    </div>
+    <!-- BACK -->
+    <div class="card-preview-wrap">
+      <img id="back-preview-img"
+           class="card-preview-img"
+           src="{{ url_for('card_image', farmer_id=farmer.id, side='back') }}"
+           data-farmer-id="{{ farmer.id }}"
+           alt="Back card"/>
+      <div class="preview-side-label">◀ Back Side ▶</div>
+    </div>
+
+    {% else %}
+    <!-- Placeholder before save -->
+    <div class="card-preview-wrap"
+         style="text-align:center;padding:40px 20px;color:var(--text-light);">
+      <div style="font-size:3rem;margin-bottom:12px;">🪪</div>
+      <div style="font-weight:600;color:var(--text-mid);margin-bottom:6px;">
+        Card Preview
+      </div>
+      <div style="font-size:.85rem;">
+        Save the farmer to see a live card preview here.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick tips -->
+    <div style="background:var(--white);border-radius:var(--radius);
+                box-shadow:var(--shadow-sm);padding:18px 20px;margin-top:4px;">
+      <div style="font-size:.8rem;font-weight:700;color:var(--green-dark);
+                  margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;">
+        💡 Quick Guide
+      </div>
+      <ul style="font-size:.82rem;color:var(--text-mid);
+                 padding-left:16px;line-height:1.8;">
+        <li>Fruit ID must be unique for each farmer</li>
+        <li>Contact number must be exactly 10 digits</li>
+        <li>Aadhaar Number must be exactly 12 digits</li>
+        <li>Upload a clear passport-style photo</li>
+        <li>Use Print or PDF buttons to get a physical card</li>
+      </ul>
+    </div>
+  </div><!-- /preview-panel -->
+
+</div><!-- /card-page-grid -->
+</div><!-- /main-content -->
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FRUIT Farmer Card System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar-fruit no-print">
+  <a class="navbar-brand-fruit" href="{{ url_for('index') }}">
+    <div class="brand-icon">🌾</div>
+    <div>
+      <div class="brand-title">FRUIT CARD SYSTEM</div>
+      <div class="brand-sub">Arun Xerox &amp; Gram One</div>
+    </div>
+  </a>
+
+  <div class="nav-actions">
+    <div class="search-wrapper">
+      <span class="search-icon">🔍</span>
+      <input id="nav-search-input" type="text"
+             placeholder="Search farmers…"
+             value="{{ search_query|default('') }}"/>
+    </div>
+    <a href="{{ url_for('add_farmer') }}" class="btn-fruit-primary">
+      ➕ Add Farmer
+    </a>
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+<div class="flash-container no-print">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, msg in messages %}
+      <div class="flash-msg flash-{{ category }}">
+        {% if category == 'success' %}✅{% elif category == 'danger' %}❌
+        {% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+        {{ msg }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+  {% if search_query %}
+  <div class="search-result-bar no-print">
+    <span>Search results for: <strong>"{{ search_query }}"</strong>
+      — {{ farmers|length }} record(s) found</span>
+    <a href="{{ url_for('index') }}" style="color:var(--green-mid);font-weight:700;text-decoration:none;">
+      ✕ Clear
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- STATS -->
+  {% if not search_query %}
+  <div class="stats-strip no-print">
+    <div class="stat-card">
+      <div class="stat-icon">👨‍🌾</div>
+      <div>
+        <div class="stat-num">{{ farmers|length }}</div>
+        <div class="stat-label">Total Farmers</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div>
+        <div class="stat-num">{{ farmers|selectattr('photo')|list|length }}</div>
+        <div class="stat-label">With Photos</div>
+      </div>
+    </div>
+    <div class="stat-card" style="border-left-color:var(--gold);">
+      <div class="stat-icon" style="background:#FFF8E1;">🆔</div>
+      <div>
+        <div class="stat-num" style="color:var(--gold-dark);">{{ farmers|length }}</div>
+        <div class="stat-label">Cards Issued</div>
+      </div>
+    </div>
+    <div class="stat-card" style="border-left-color:#42A5F5;">
+      <div class="stat-icon" style="background:#E3F2FD;">🏘️</div>
+      <div>
+        <div class="stat-num" style="color:#1565C0;">
+          {{ farmers|map(attribute='village')|select|unique|list|length }}
+        </div>
+        <div class="stat-label">Villages</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- FARMER TABLE -->
+  <div class="section-header no-print">
+    <div class="section-title">
+      🧑‍🌾 {% if search_query %}Search Results{% else %}All Farmers{% endif %}
+    </div>
+    <a href="{{ url_for('add_farmer') }}" class="btn-fruit-primary">
+      ➕ Add New Farmer
+    </a>
+  </div>
+
+  <div class="farmer-table-wrap">
+    {% if farmers %}
+    <table class="farmer-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Photo</th>
+          <th>Fruit ID</th>
+          <th>Name</th>
+          <th>Contact</th>
+          <th>Village</th>
+          <th>Caste</th>
+          <th>Added</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in farmers %}
+        <tr>
+          <td style="color:var(--text-light);font-size:.8rem;">{{ loop.index }}</td>
+          <td>
+            {% if f.photo %}
+              <img class="farmer-thumb"
+                   src="{{ url_for('static', filename='uploads/' ~ f.photo) }}"
+                   alt="{{ f.name }}"/>
+            {% else %}
+              <div class="farmer-thumb-placeholder">👤</div>
+            {% endif %}
+          </td>
+          <td><span class="fruit-id-badge">{{ f.fruit_id }}</span></td>
+          <td style="font-weight:600;">{{ f.name }}</td>
+          <td>{{ f.contact }}</td>
+          <td>{{ f.village or '—' }}</td>
+          <td>{{ f.caste or '—' }}</td>
+          <td><span class="badge-date">{{ f.created_at.strftime('%d-%m-%Y') }}</span></td>
+          <td>
+            <div class="action-btns">
+              <a href="{{ url_for('view_farmer', farmer_id=f.id) }}"
+                 class="btn-sm-icon btn-view" title="View">👁</a>
+              <a href="{{ url_for('edit_farmer', farmer_id=f.id) }}"
+                 class="btn-sm-icon btn-edit" title="Edit">✏️</a>
+              <a href="{{ url_for('print_card', farmer_id=f.id) }}"
+                 class="btn-sm-icon btn-print" title="Print" target="_blank">🖨</a>
+              <a href="{{ url_for('download_pdf', farmer_id=f.id) }}"
+                 class="btn-sm-icon btn-pdf" title="Download PDF">📄</a>
+              <form class="delete-form" method="POST"
+                    action="{{ url_for('delete_farmer', farmer_id=f.id) }}">
+                <button class="btn-sm-icon btn-delete" type="submit" title="Delete">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🌾</div>
+      <h3>No farmers found</h3>
+      <p style="margin:8px 0 20px;">
+        {% if search_query %}
+          No results for "{{ search_query }}". Try a different search term.
+        {% else %}
+          Start by adding your first farmer record.
+        {% endif %}
+      </p>
+      <a href="{{ url_for('add_farmer') }}" class="btn-fruit-primary">
+        ➕ Add First Farmer
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /main-content -->
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
